@@ -1,55 +1,47 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Klaim 100 GEN — GenLayer Clarke</title>
-<style>body{font-family:system-ui,sans-serif;margin:0;padding:24px;background:#111;color:#f5f5f5;line-height:1.5}main{max-width:520px;margin:auto}button{width:100%;padding:18px;font-size:20px;font-weight:700;border:0;border-radius:14px;background:#7c3aed;color:#fff;margin:12px 0}button:disabled{background:#444}code,#status{word-break:break-all;background:#222;padding:12px;border-radius:10px;display:block;white-space:pre-wrap}.kecil{color:#bbb;font-size:14px}</style>
+<title>Klaim 100 GEN</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;padding:24px;background:#111;color:#f5f5f5;line-height:1.5}main{max-width:520px;margin:auto}button{width:100%;padding:22px;font-size:22px;font-weight:800;border:0;border-radius:14px;background:#7c3aed;color:#fff;margin:16px 0}button:disabled{background:#444}#status{word-break:break-all;background:#222;padding:14px;border-radius:10px;white-space:pre-wrap;font-size:16px}.kecil{color:#bbb;font-size:13px}</style>
 </head><body><main>
 <h1>Klaim 100 GEN</h1>
-<p>GenLayer Testnet (Clarke) — chain 4221. Tombol ini cuma memanggil <b>claim()</b> di kontrak faucet resmi. Nilai kirim 0, cuma gas testnet.</p>
-<button id="connect">1. Hubungkan MetaMask</button>
-<button id="claim" disabled>2. Klaim 100 GEN</button>
-<div id="status">Belum terhubung.</div>
-<p class="kecil">Kontrak: 0x36D685f8DA0c2F276ba60893Eae9015AD0fBF5f9<br>Data: 0x4e71d92d (claim()) · Value: 0<br>Wallet yang punya reserve: 0xA2fb1155c26c6aA5743189FAbd3d5d2B935573a4</p>
+<p>Satu tombol. Tekan, lalu konfirmasi di MetaMask. Nilai kirim 0, cuma gas testnet.</p>
+<button id="b">KLAIM 100 GEN</button>
+<div id="status">Siap. Tekan tombol ungu di atas.</div>
+<p class="kecil">v2 · claim() kontrak faucet resmi 0x36D685f8DA0c2F276ba60893Eae9015AD0fBF5f9 · chain 4221 · gas dan fee sudah diisi tetap, MetaMask nggak perlu ngitung sendiri.</p>
 </main><script>
 const CONTRACT="0x36D685f8DA0c2F276ba60893Eae9015AD0fBF5f9";
-const EXPECTED="0xa2fb1155c26c6aA5743189FAbd3d5d2B935573a4".toLowerCase();
-const CHAIN="0x107d"; // 4221
-const s=document.getElementById("status"), cb=document.getElementById("connect"), kb=document.getElementById("claim");
-let account=null;
+const EXPECTED="0xa2fb1155c26c6a5743189fabd3d5d2b935573a4";
+const CHAIN="0x107d";
+const s=document.getElementById("status"), b=document.getElementById("b");
 const show=t=>s.textContent=t;
-async function ensureChain(){
-  try{ await ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:CHAIN}]}); }
-  catch(e){
-    if(e.code===4902||/Unrecognized|not.*added/i.test(e.message||"")){
-      await ethereum.request({method:"wallet_addEthereumChain",params:[{chainId:CHAIN,chainName:"GenLayer Testnet",nativeCurrency:{name:"GEN",symbol:"GEN",decimals:18},rpcUrls:["https://rpc.testnet-chain.genlayer.com"],blockExplorerUrls:["https://scan.testnet-chain.genlayer.com"]}]});
-    } else throw e;
-  }
-}
-cb.onclick=async()=>{
-  try{
-    if(!window.ethereum){show("Wallet nggak ketemu. Buka halaman ini di browser bawaan MetaMask (ikon kompas/browser di aplikasi MetaMask), jangan di Chrome biasa.");return;}
-    show("Menghubungkan…");
-    const a=await ethereum.request({method:"eth_requestAccounts"}); account=a[0];
-    await ensureChain();
-    const cid=await ethereum.request({method:"eth_chainId"});
-    const bal=await ethereum.request({method:"eth_getBalance",params:[account,"latest"]});
-    const data="0x402914f5"+"0".repeat(24)+account.slice(2).toLowerCase();
-    const cl=await ethereum.request({method:"eth_call",params:[{to:CONTRACT,data},"latest"]});
-    const gen=x=>(Number(BigInt(x))/1e18).toString();
-    let t="Terhubung: "+account+"\nChain: "+parseInt(cid,16)+"\nSaldo: "+gen(bal)+" GEN\nBisa diklaim: "+gen(cl)+" GEN";
-    if(account.toLowerCase()!==EXPECTED) t+="\n\nPERHATIAN: ini bukan wallet 0xA2fb…73a4 yang punya reserve. Ganti akun di MetaMask dulu.";
-    kb.disabled=!(BigInt(cl)>0n && parseInt(cid,16)===4221);
-    if(!kb.disabled) t+="\n\nSiap. Tekan tombol Klaim 100 GEN.";
-    show(t);
-  }catch(e){ show("ERROR connect: "+(e.message||JSON.stringify(e))); }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function retry(fn,n=6){let e;for(let i=0;i<n;i++){try{return await fn()}catch(x){e=x;if(x&&x.code===4001)throw x;show("Jaringan GenLayer lagi putus-putus. Nyoba lagi otomatis… ("+(i+1)+"/"+n+")");await sleep(1500)}}throw e}
+b.onclick=async()=>{
+ b.disabled=true;
+ try{
+  if(!window.ethereum){show("Wallet nggak ketemu di browser ini.\n\nBuka aplikasi MetaMask, tekan ikon kompas/browser, tempel link halaman ini di sana. Jangan di Chrome.");b.disabled=false;return}
+  show("1/3 Menghubungkan MetaMask…");
+  const a=await ethereum.request({method:"eth_requestAccounts"});
+  const account=a[0];
+  if(account.toLowerCase()!==EXPECTED){show("Wallet yang terhubung "+account+"\n\nBukan 0xA2fb…73a4 yang punya 100 GEN. Ganti akun di MetaMask dulu, lalu tekan lagi.");b.disabled=false;return}
+  show("2/3 Pindah ke jaringan GenLayer…");
+  await retry(async()=>{
+    try{await ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:CHAIN}]})}
+    catch(e){ if(e.code===4902){await ethereum.request({method:"wallet_addEthereumChain",params:[{chainId:CHAIN,chainName:"GenLayer Testnet",nativeCurrency:{name:"GEN",symbol:"GEN",decimals:18},rpcUrls:["https://rpc.testnet-chain.genlayer.com"],blockExplorerUrls:["https://scan.testnet-chain.genlayer.com"]}]})} else throw e }
+  });
+  show("3/3 Kirim klaim… konfirmasi di MetaMask.");
+  const hash=await ethereum.request({method:"eth_sendTransaction",params:[{
+    from:account,to:CONTRACT,data:"0x4e71d92d",value:"0x0",
+    gas:"0x186a0",maxFeePerGas:"0x1312d00",maxPriorityFeePerGas:"0x0"
+  }]});
+  show("TERKIRIM!\n\nTx: "+hash+"\n\nTunggu beberapa detik. Saldo harusnya ±101 GEN. Kabarin Museng, biar dicek on-chain.");
+ }catch(e){
+  b.disabled=false;
+  const m=(e&&e.message)||JSON.stringify(e);
+  if(e&&e.code===4001) show("Lu batalin di MetaMask. Nggak apa-apa, 100 GEN-nya tetap ada. Tekan tombol lagi kalau siap.");
+  else show("Gagal di langkah terakhir. 100 GEN-nya TIDAK hilang.\n\nError persisnya:\n"+m+"\n\nTekan tombol ungu sekali lagi. Kalau tetap gagal, screenshot tulisan ini.");
+ }
 };
-kb.onclick=async()=>{
-  try{
-    kb.disabled=true; show("Kirim transaksi claim()… konfirmasi di MetaMask.");
-    await ensureChain();
-    const hash=await ethereum.request({method:"eth_sendTransaction",params:[{from:account,to:CONTRACT,data:"0x4e71d92d",value:"0x0"}]});
-    show("TERKIRIM!\nTx hash: "+hash+"\n\nTunggu beberapa detik, lalu cek saldo di MetaMask. Harusnya ±101 GEN.");
-  }catch(e){ kb.disabled=false; show("ERROR klaim: "+(e.message||JSON.stringify(e))+"\n\nScreenshot halaman ini dan kirim ke Museng."); }
-};
-if(!window.ethereum) show("Wallet nggak ketemu di browser ini.\n\nBuka link ini di browser bawaan MetaMask: buka aplikasi MetaMask, tekan ikon kompas/browser, tempel linknya.");
+if(!window.ethereum) show("Wallet nggak ketemu di browser ini.\n\nBuka aplikasi MetaMask, tekan ikon kompas/browser, tempel link halaman ini di sana.");
 </script></body></html>
